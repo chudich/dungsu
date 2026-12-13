@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{APP_TITLE}} — {{APP_SUBTITLE}}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&display=swap');
+
+  :root {
+    /* Nền & Giấy cổ */
+    --bg: #0d0a08;
+    --bg2: #141009;
+    --paper: #f0e6d0;
+    --paper-dim: rgba(240, 230, 208, 0.75);
+    --paper-faint: rgba(240, 230, 208, 0.45);
+
+    /* Bảng màu ngũ hành / trạng thái */
+    --gold: #d4a843;
+    --gold-light: #f0d080;
+    --gold-pale: #8a6a2a;
+
+    --red: #c0392b;
+    --red-soft: #e57373;
+
+    --teal: #2e8b8b;
+    --teal-light: #7dd3d3;
+
+    --green: #4a9a5a;
+    --green-light: #a8d8a8;
+
+    --purple: #7b5ea7;
+    --purple-light: #c9b8f0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--paper);
+    font-family: 'Crimson Pro', serif;
+    font-size: 16px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* Hiệu ứng ánh sáng nền mờ 2 góc */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 15% 10%, rgba(212, 168, 67, 0.07) 0%, transparent 45%),
+      radial-gradient(ellipse at 85% 90%, rgba(46, 139, 139, 0.06) 0%, transparent 45%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 5rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    text-align: center;
+    padding: 3rem 0 2.5rem;
+    border-bottom: 1px solid rgba(212, 168, 67, 0.25);
+    margin-bottom: 2.5rem;
+  }
+
+  .header-glyph {
+    font-size: 2rem;
+    letter-spacing: 1.2rem;
+    color: var(--gold-pale);
+    margin-bottom: 1.2rem;
+    padding-left: 1.2rem; /* Cân bằng letter-spacing */
+  }
+
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 400;
+    color: var(--gold-light);
+    letter-spacing: 0.1em;
+    margin-bottom: 0.4rem;
+  }
+
+  .header .sub {
+    font-size: 0.92rem;
+    color: rgba(212, 168, 67, 0.5);
+    font-style: italic;
+    letter-spacing: 0.06em;
+  }
+
+  /* ── LƯỚI THÔNG SỐ TÓM TẮT (4 Ô) ── */
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.8rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .info-cell {
+    background: rgba(212, 168, 67, 0.07);
+    border: 1px solid rgba(212, 168, 67, 0.18);
+    border-radius: 2px;
+    padding: 0.8rem;
+    text-align: center;
+  }
+
+  .info-cell .label {
+    font-size: 0.72rem;
+    color: var(--gold-pale);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+  }
+
+  .info-cell .val {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--gold-light);
+  }
+
+  .info-cell .val2 {
+    font-size: 0.8rem;
+    color: var(--paper-faint);
+    margin-top: 0.15rem;
+  }
+
+  /* ── KHỐI FORM NHẬP LIỆU (TÙY CHỌN CHO APP TƯƠNG TÁC) ── */
+  .control-panel {
+    background: rgba(212, 168, 67, 0.04);
+    border: 1px solid rgba(212, 168, 67, 0.2);
+    border-radius: 2px;
+    padding: 1.2rem 1.3rem;
+    margin-bottom: 2rem;
+  }
+
+  .control-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1rem;
+  }
+
+  .field-group label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--gold-pale);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.35rem;
+  }
+
+  .field-group input,
+  .field-group select {
+    width: 100%;
+    background: rgba(13, 10, 8, 0.85);
+    border: 1px solid rgba(212, 168, 67, 0.28);
+    color: var(--paper);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.95rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .field-group input:focus,
+  .field-group select:focus {
+    border-color: var(--gold-light);
+  }
+
+  .btn-action {
+    width: 100%;
+    background: rgba(212, 168, 67, 0.15);
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    letter-spacing: 0.08em;
+    padding: 0.7rem 1.2rem;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-action:hover {
+    background: rgba(212, 168, 67, 0.28);
+  }
+
+  /* ── SECTION ACCORDION (ĐÓNG/MỞ TỪNG MỤC) ── */
+  .section {
+    margin-bottom: 1.5rem;
+    border: 1px solid rgba(212, 168, 67, 0.15);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .sec-hdr {
+    padding: 0.9rem 1.3rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+  }
+
+  .sec-hdr:hover { background: rgba(212, 168, 67, 0.04); }
+
+  .sec-icon { font-size: 1.1rem; min-width: 1.8rem; text-align: center; }
+
+  .sec-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 400;
+    flex: 1;
+    letter-spacing: 0.06em;
+  }
+
+  .sec-arr {
+    color: var(--gold-pale);
+    font-size: 0.75rem;
+    transition: transform 0.3s;
+  }
+
+  .sec-arr.open { transform: rotate(180deg); }
+
+  .sec-body {
+    padding: 0 1.3rem 1.3rem;
+    display: none;
+  }
+
+  .sec-body.open { display: block; }
+
+  /* 6 Biến thể màu sắc cho từng loại Section */
+  .theme-gold .sec-hdr   { background: rgba(212, 168, 67, 0.1); border-left: 3px solid var(--gold); }
+  .theme-gold .sec-title { color: var(--gold-light); }
+
+  .theme-teal .sec-hdr   { background: rgba(46, 139, 139, 0.12); border-left: 3px solid var(--teal); }
+  .theme-teal .sec-title { color: var(--teal-light); }
+
+  .theme-red .sec-hdr    { background: rgba(192, 57, 43, 0.12); border-left: 3px solid var(--red); }
+  .theme-red .sec-title  { color: var(--red-soft); }
+
+  .theme-green .sec-hdr  { background: rgba(74, 154, 90, 0.1); border-left: 3px solid var(--green); }
+  .theme-green .sec-title{ color: var(--green-light); }
+
+  .theme-purple .sec-hdr { background: rgba(123, 94, 167, 0.12); border-left: 3px solid var(--purple); }
+  .theme-purple .sec-title{ color: var(--purple-light); }
+
+  .theme-dim .sec-hdr    { background: rgba(212, 168, 67, 0.07); border-left: 3px solid rgba(212, 168, 67, 0.5); }
+  .theme-dim .sec-title  { color: var(--gold-light); }
+
+  /* ── CARD CON BÊN TRONG SECTION (CUNG / QUẺ / MỤC CHI TIẾT) ── */
+  .sub-card {
+    margin: 1rem 0;
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 2px;
+  }
+
+  .sub-card-hdr {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.7rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(212, 168, 67, 0.12);
+    flex-wrap: wrap;
+  }
+
+  .sub-card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    color: var(--gold-light);
+    letter-spacing: 0.05em;
+  }
+
+  /* Nhãn trạng thái (Badges / Tags) */
+  .tag {
+    font-size: 0.7rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 1px;
+    letter-spacing: 0.04em;
+    font-family: 'Crimson Pro', serif;
+  }
+
+  .tag-gold    { background: rgba(212, 168, 67, 0.18); color: var(--gold); border: 1px solid rgba(212, 168, 67, 0.3); }
+  .tag-red     { background: rgba(192, 57, 43, 0.2); color: var(--red-soft); border: 1px solid rgba(192, 57, 43, 0.3); }
+  .tag-teal    { background: rgba(46, 139, 139, 0.2); color: var(--teal-light); border: 1px solid rgba(46, 139, 139, 0.3); }
+  .tag-neutral { background: rgba(80, 80, 80, 0.3); color: #aaa; border: 1px solid rgba(150, 150, 150, 0.2); }
+  .tag-purple  { background: rgba(100, 80, 180, 0.2); color: #b0a0e0; border: 1px solid rgba(100, 80, 180, 0.3); }
+
+  .meta-line {
+    font-size: 0.82rem;
+    color: var(--paper-faint);
+    font-style: italic;
+    margin-bottom: 0.7rem;
+  }
+
+  /* ── DANH SÁCH MŨI TÊN ── */
+  ul.arrow-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  ul.arrow-list li {
+    font-size: 0.94rem;
+    color: var(--paper-dim);
+    padding-left: 1.2rem;
+    position: relative;
+    line-height: 1.55;
+  }
+
+  ul.arrow-list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--gold-pale);
+    font-size: 0.78rem;
+    top: 0.15em;
+  }
+
+  /* ── HỘP GHI CHÚ / CẢNH BÁO / KHUYẾN NGHỊ (CALLOUTS) ── */
+  .callout-note {
+    margin-top: 0.8rem;
+    padding: 0.75rem 1rem;
+    background: rgba(212, 168, 67, 0.05);
+    border-left: 2px solid rgba(212, 168, 67, 0.35);
+    font-size: 0.88rem;
+    color: var(--paper-faint);
+    font-style: italic;
+    line-height: 1.6;
+  }
+
+  .callout-warn {
+    margin-top: 0.8rem;
+    padding: 0.75rem 1rem;
+    background: rgba(192, 57, 43, 0.08);
+    border-left: 2px solid rgba(192, 57, 43, 0.45);
+    font-size: 0.88rem;
+    color: rgba(229, 115, 115, 0.9);
+    line-height: 1.6;
+  }
+
+  .callout-good {
+    margin-top: 0.8rem;
+    padding: 0.75rem 1rem;
+    background: rgba(46, 139, 139, 0.08);
+    border-left: 2px solid rgba(46, 139, 139, 0.45);
+    font-size: 0.88rem;
+    color: rgba(125, 211, 211, 0.9);
+    line-height: 1.6;
+  }
+
+  /* ── BẢNG DỮ LIỆU ── */
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    margin: 0.8rem 0;
+  }
+
+  table.data-table th {
+    padding: 0.55rem 0.7rem;
+    background: rgba(212, 168, 67, 0.1);
+    color: var(--gold-light);
+    font-family: 'Playfair Display', serif;
+    font-weight: 400;
+    text-align: left;
+    border-bottom: 1px solid rgba(212, 168, 67, 0.2);
+    font-size: 0.82rem;
+    letter-spacing: 0.05em;
+  }
+
+  table.data-table td {
+    padding: 0.55rem 0.7rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    color: var(--paper-dim);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+
+  table.data-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+  .txt-gold { color: var(--gold); }
+  .txt-red  { color: var(--red-soft); }
+  .txt-ok   { color: var(--green-light); }
+  .txt-teal { color: var(--teal-light); }
+
+  /* ── ĐƯỜNG PHÂN CÁCH & FOOTER ── */
+  .divider {
+    text-align: center;
+    color: rgba(212, 168, 67, 0.22);
+    font-size: 1rem;
+    letter-spacing: 0.8rem;
+    padding-left: 0.8rem;
+    margin: 2rem 0;
+  }
+
+  .footer {
+    text-align: center;
+    padding: 2rem 0 1rem;
+    border-top: 1px solid rgba(212, 168, 67, 0.12);
+    margin-top: 3rem;
+    font-size: 0.8rem;
+    color: rgba(212, 168, 67, 0.3);
+    letter-spacing: 0.1em;
+    font-style: italic;
+  }
+
+  @media (max-width: 580px) {
+    .info-grid { grid-template-columns: repeat(2, 1fr); }
+    .header h1 { font-size: 1.45rem; }
+    .wrap { padding: 1rem 1rem 4rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 1. HEADER CHÍNH -->
+  <header class="header">
+    <div class="header-glyph">☷ ☰ ☵ ☲</div>
+    <h1>{{TIÊU ĐỀ ỨNG DỤNG / HỆ THỐNG}}</h1>
+    <div class="sub">{{Mô tả ngắn · Ngày tháng · Thông số tham chiếu}}</div>
+  </header>
+
+  <!-- 2. KHỐI NHẬP LIỆU (Xóa khối này nếu xuất file báo cáo tĩnh) -->
+  <section class="control-panel">
+    <div class="control-grid">
+      <div class="field-group">
+        <label for="inpParam1">Tham số 1 (Ngày / Thời gian)</label>
+        <input type="text" id="inpParam1" placeholder="Nhập thông số...">
+      </div>
+      <div class="field-group">
+        <label for="inpParam2">Tham số 2 (Đối tượng / Hạng mục)</label>
+        <select id="inpParam2">
+          <option value="opt1">Lựa chọn 1</option>
+          <option value="opt2">Lựa chọn 2</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" class="btn-action" id="btnRun">✦ KHỞI TẠO &amp; PHÂN TÍCH</button>
+  </section>
+
+  <!-- 3. LƯỚI 4 THÔNG SỐ CỐT LÕI (TỨ TRỤ / 4 THÔNG TIN CHÍNH) -->
+  <section class="info-grid">
+    <div class="info-cell">
+      <div class="label">{{Nhãn Ô 1}}</div>
+      <div class="val">{{Giá trị chính 1}}</div>
+      <div class="val2">{{Phụ chú 1}}</div>
+    </div>
+    <div class="info-cell">
+      <div class="label">{{Nhãn Ô 2}}</div>
+      <div class="val">{{Giá trị chính 2}}</div>
+      <div class="val2">{{Phụ chú 2}}</div>
+    </div>
+    <div class="info-cell">
+      <div class="label">{{Nhãn Ô 3}}</div>
+      <div class="val">{{Giá trị chính 3}}</div>
+      <div class="val2">{{Phụ chú 3}}</div>
+    </div>
+    <div class="info-cell">
+      <div class="label">{{Nhãn Ô 4}}</div>
+      <div class="val">{{Giá trị chính 4}}</div>
+      <div class="val2">{{Phụ chú 4}}</div>
+    </div>
+  </section>
+
+  <!-- 4. CÁC MỤC NỘI DUNG ACCORDION (ĐÓNG / MỞ) -->
+
+  <!-- MỤC MẪU 1: TÔNG VÀNG KIM (CHỦ ĐẠO / CỐT LÕI) -->
+  <div class="section theme-gold">
+    <div class="sec-hdr" onclick="toggleSection(this)">
+      <span class="sec-icon">☷</span>
+      <span class="sec-title">I. {{TIÊU ĐỀ MỤC CHỦ ĐẠO}}</span>
+      <span class="sec-arr open">▼</span>
+    </div>
+    <div class="sec-body open">
+      <div class="sub-card">
+        <div class="sub-card-hdr">
+          <span class="sub-card-title">{{Tên Tiểu Mục / Cung / Quẻ}}</span>
+          <span class="tag tag-gold">{{Nhãn Cát / Điểm nhấn}}</span>
+          <span class="tag tag-teal">{{Nhãn Bổ Trợ}}</span>
+        </div>
+        <div class="meta-line">{{Dòng thông số kỹ thuật · Thuộc tính · Tọa độ}}</div>
+        <ul class="arrow-list">
+          <li>{{Luận điểm phân tích chi tiết số 1}}</li>
+          <li>{{Luận điểm phân tích chi tiết số 2}}</li>
+          <li>{{Luận điểm phân tích chi tiết số 3}}</li>
+        </ul>
+        <div class="callout-good">{{Khung nhấn mạnh điểm thuận lợi / Khuyến nghị hành động tích cực}}</div>
+        <div class="callout-warn">{{Khung lưu ý rủi ro hoặc điểm cần thận trọng}}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MỤC MẪU 2: TÔNG XANH NGỌC (THUẬN LỢI / HỖ TRỢ) -->
+  <div class="section theme-teal">
+    <div class="sec-hdr" onclick="toggleSection(this)">
+      <span class="sec-icon">☱</span>
+      <span class="sec-title">II. {{TIÊU ĐỀ MỤC HỖ TRỢ / THUẬN LỢI}}</span>
+      <span class="sec-arr">▼</span>
+    </div>
+    <div class="sec-body">
+      <div class="sub-card">
+        <div class="sub-card-hdr">
+          <span class="sub-card-title">{{Tên Tiểu Mục 2}}</span>
+          <span class="tag tag-neutral">{{Nhãn Trung Tính}}</span>
+        </div>
+        <div class="meta-line">{{Dòng thông số phụ}}</div>
+        <ul class="arrow-list">
+          <li>{{Nội dung chi tiết 1}}</li>
+          <li>{{Nội dung chi tiết 2}}</li>
+        </ul>
+        <div class="callout-note">{{Ghi chú giải thích thêm}}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MỤC MẪU 3: TÔNG ĐỎ CHU SA (CẢNH BÁO / TRỞ NGẠI) -->
+  <div class="section theme-red">
+    <div class="sec-hdr" onclick="toggleSection(this)">
+      <span class="sec-icon">☵</span>
+      <span class="sec-title">III. {{TIÊU ĐỀ MỤC CẢNH BÁO / LƯU Ý}}</span>
+      <span class="sec-arr">▼</span>
+    </div>
+    <div class="sec-body">
+      <div class="sub-card">
+        <div class="sub-card-hdr">
+          <span class="sub-card-title">{{Tên Tiểu Mục 3}}</span>
+          <span class="tag tag-red">{{Nhãn Cảnh Báo}}</span>
+          <span class="tag tag-purple">{{Nhãn Đặc Biệt}}</span>
+        </div>
+        <ul class="arrow-list">
+          <li>{{Điểm cần lưu ý 1}}</li>
+          <li>{{Điểm cần lưu ý 2}}</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- MỤC MẪU 4: TÔNG XANH LÁ & BẢNG DỮ LIỆU -->
+  <div class="section theme-green">
+    <div class="sec-hdr" onclick="toggleSection(this)">
+      <span class="sec-icon">◎</span>
+      <span class="sec-title">IV. {{TIÊU ĐỀ MỤC BẢNG TRA CỨU / ĐỐI CHIẾU}}</span>
+      <span class="sec-arr">▼</span>
+    </div>
+    <div class="sec-body">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{Cột 1}}</th>
+            <th>{{Cột 2}}</th>
+            <th>{{Cột 3}}</th>
+            <th>{{Cột 4}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{Dòng 1 - Cột 1}}</td>
+            <td>{{Dòng 1 - Cột 2}}</td>
+            <td class="txt-gold">{{Dòng 1 - Cột 3 (Nổi bật vàng)}}</td>
+            <td class="txt-ok">{{Dòng 1 - Cột 4 (Tốt)}}</td>
+          </tr>
+          <tr>
+            <td>{{Dòng 2 - Cột 1}}</td>
+            <td>{{Dòng 2 - Cột 2}}</td>
+            <td class="txt-teal">{{Dòng 2 - Cột 3 (Xanh ngọc)}}</td>
+            <td class="txt-red">{{Dòng 2 - Cột 4 (Cảnh báo)}}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout-note">{{Ghi chú tổng kết dưới bảng}}</div>
+    </div>
+  </div>
+
+  <!-- MỤC MẪU 5: TÔNG TÍM HUYỀN (GIẢI PHÁP / THỰC HÀNH) -->
+  <div class="section theme-purple">
+    <div class="sec-hdr" onclick="toggleSection(this)">
+      <span class="sec-icon">✦</span>
+      <span class="sec-title">V. {{TIÊU ĐỀ MỤC GIẢI PHÁP / ỨNG DỤNG}}</span>
+      <span class="sec-arr">▼</span>
+    </div>
+    <div class="sec-body">
+      <div class="sub-card">
+        <div class="sub-card-hdr">
+          <span class="sub-card-title">{{Tên Hạng Mục Thực Hành}}</span>
+          <span class="tag tag-gold">{{Ưu Tiên}}</span>
+        </div>
+        <ul class="arrow-list">
+          <li>{{Hướng dẫn thực hành 1}}</li>
+          <li>{{Hướng dẫn thực hành 2}}</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- MỤC MẪU 6: TỔNG KẾT -->
+  <div class="section theme-dim">
+    <div class="sec-hdr" onclick="toggleSection(this)">
+      <span class="sec-icon">◈</span>
+      <span class="sec-title">VI. {{TIÊU ĐỀ MỤC TỔNG HỢP}}</span>
+      <span class="sec-arr">▼</span>
+    </div>
+    <div class="sec-body">
+      <div class="callout-good">{{Đoạn đúc kết tổng thể cuối bài}}</div>
+    </div>
+  </div>
+
+  <div class="divider">· · · · ·</div>
+
+  <!-- 5. FOOTER -->
+  <footer class="footer">
+    {{Tên Hệ Thống / Ứng Dụng}} · {{Thông tin bản quyền hoặc phiên bản}}<br>
+    {{Khẩu hiệu hoặc dòng ghi chú phương pháp luận}}<br>
+    ☷ ☰ ☵ ☲ ☳ ☴ ☶ ☱
+  </footer>
+
+</div>
+
+<script>
+  // Hàm đóng/mở từng mục Accordion
+  function toggleSection(hdr) {
+    const body = hdr.nextElementSibling;
+    const arr = hdr.querySelector('.sec-arr');
+    body.classList.toggle('open');
+    arr.classList.toggle('open');
+  }
+
+  // Gắn sự kiện mẫu cho nút khởi tạo (nếu dùng làm app động)
+  const btnRun = document.getElementById('btnRun');
+  if (btnRun) {
+    btnRun.addEventListener('click', function () {
+      // Viết logic tính toán & đổ dữ liệu vào DOM tại đây
+    });
+  }
+</script>
+</body>
+</html>
