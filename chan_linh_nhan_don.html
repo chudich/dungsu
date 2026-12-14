@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com;" />
   <title>Chân Linh Nhân Độn — Tính Tự Động (Trang 2–5)</title>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -27,6 +29,14 @@
       line-height: 1.5;
     }
     .container { max-width: 1100px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
     h1 {
       margin: 0 0 6px 0;
       font-size: 1.45rem;
@@ -36,7 +46,37 @@
     .subtitle {
       color: var(--muted);
       font-size: 0.88rem;
-      margin-bottom: 18px;
+    }
+    .pi-auth-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      max-width: 100%;
+    }
+    .pi-status {
+      color: var(--accent);
+      font-weight: 600;
+      word-break: break-word;
+    }
+    .btn-pi {
+      background: #7c3aed;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-pi:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
     .grid-main {
       display: grid;
@@ -273,8 +313,16 @@
 </head>
 <body>
 <div class="container">
-  <h1>CHÂN LINH NHÂN ĐỘN — HỆ THỐNG TÍNH TỰ ĐỘNG</h1>
-  <div class="subtitle">Chuẩn hóa thuật toán Cộng Cung &amp; Phối Quẻ (Trang 2–5) · Sẵn sàng nạp dữ liệu luận giải từ <code>data.js</code> (Trang 6–25)</div>
+  <div class="topbar">
+    <div>
+      <h1>CHÂN LINH NHÂN ĐỘN — HỆ THỐNG TÍNH TỰ ĐỘNG</h1>
+      <div class="subtitle">Chuẩn hóa thuật toán Cộng Cung &amp; Phối Quẻ (Trang 2–5) · Sẵn sàng nạp dữ liệu luận giải từ <code>data.js</code> (Trang 6–25)</div>
+    </div>
+    <div class="pi-auth-box">
+      <button type="button" class="btn-pi" id="btnPiLogin" onclick="signInWithPi()">🔑 Đăng nhập Pi (Verify)</button>
+      <span class="pi-status" id="piUserStatus">Đang kiểm tra môi trường Pi...</span>
+    </div>
+  </div>
 
   <div class="grid-main">
     <!-- CỘT TRÁI: NHẬP DỮ LIỆU -->
@@ -379,6 +427,93 @@
      MODULE DATA TƯỢNG TRƯNG (TRANG 6 - 25) ĐỂ BẠN NẠP FILE data.js VÀO SAU
      ======================================================================= -->
 <script src="data.js"></script>
+
+<script>
+// =======================================================================
+// PI NETWORK AUTHENTICATION (STEP 1 + STEP 2 CHUẨN APP STUDIO — GIỮ NGUYÊN)
+// =======================================================================
+const APP_STUDIO_LOGIN_URL = "https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login";
+let piSessionState = { sessionToken: null, user: null };
+let piAuthInFlight = false;
+let piSdkInitialized = false;
+
+function onIncompletePaymentFound(payment) {
+  console.log("Incomplete payment:", payment);
+}
+
+async function signInWithPi() {
+  if (piAuthInFlight || piSessionState.sessionToken) return;
+
+  const statusEl = document.getElementById("piUserStatus");
+  const btnEl = document.getElementById("btnPiLogin");
+
+  if (!window.Pi || typeof window.Pi.init !== "function") {
+    statusEl.textContent = "Web Mode (Ngoài Pi Browser)";
+    return;
+  }
+
+  piAuthInFlight = true;
+  btnEl.disabled = true;
+
+  try {
+    statusEl.style.color = "#38bdf8";
+    statusEl.textContent = "1/3: Đang khởi tạo Pi.init...";
+
+    if (!piSdkInitialized) {
+      await window.Pi.init({ version: "2.0" });
+      piSdkInitialized = true;
+    }
+
+    statusEl.textContent = "2/3: Đang chờ xác nhận Pi.authenticate...";
+    const auth = await window.Pi.authenticate(["username"], onIncompletePaymentFound);
+    const accessToken = auth && auth.accessToken;
+
+    if (!accessToken) {
+      throw new Error("Không nhận được accessToken từ Pi SDK.");
+    }
+
+    statusEl.textContent = "3/3: Đang trao đổi token với App Studio...";
+    const response = await fetch(APP_STUDIO_LOGIN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessToken })
+    });
+
+    const respText = await response.text();
+    if (!response.ok) {
+      throw new Error("App Studio HTTP " + response.status + ": " + respText);
+    }
+
+    const result = JSON.parse(respText);
+    if (result && result.sessionToken && result.user) {
+      piSessionState = {
+        sessionToken: result.sessionToken,
+        user: { uid: result.user.uid, username: result.user.username }
+      };
+      window.PI_AUTH_SESSION = piSessionState;
+      statusEl.style.color = "#10b981";
+      statusEl.textContent = "✅ Đã xác thực: @" + result.user.username;
+      btnEl.textContent = "✅ Đã đăng nhập Pi";
+    } else {
+      throw new Error("Phản hồi thiếu sessionToken: " + respText);
+    }
+  } catch (err) {
+    statusEl.style.color = "#ef4444";
+    statusEl.textContent = "❌ " + (err && err.message ? err.message : String(err));
+    btnEl.disabled = false;
+  } finally {
+    piAuthInFlight = false;
+  }
+}
+
+window.addEventListener("load", function () {
+  if (window.Pi && typeof window.Pi.init === "function") {
+    signInWithPi();
+  } else {
+    document.getElementById("piUserStatus").textContent = "Web Mode (Ngoài Pi Browser)";
+  }
+});
+</script>
 
 <script>
 (function () {
